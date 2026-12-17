@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SECTOR 04 // Tactical Cyber-RPG</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <!-- HUD Superior Izquierdo: Estado del Personaje -->
+    <div id="hud-top-left" class="panel">
+      <div class="stat-row">
+        <span>HP: <strong id="hp-text">82/100</strong></span>
+        <div class="bar-bg"><div id="hp-bar" class="bar-fill" style="width: 82%;"></div></div>
+      </div>
+      <div class="stat-row">
+        <span>ENERGY: <strong id="energy-text">45/60</strong></span>
+        <div class="bar-bg"><div id="energy-bar" class="bar-fill energy" style="width: 75%;"></div></div>
+      </div>
+      <div class="status-tag">SYSTEM: <span class="neon">OVERDRIVE</span></div>
+    </div>
+
+    <!-- HUD Superior Derecho: Objetivo -->
+    <div id="hud-top-right" class="panel">
+      <div class="obj-title">OBJECTIVE:</div>
+      <div>- PURGE SECTOR 04</div>
+      <div>- ROBOTS REMAINING: <strong id="enemies-count" class="neon">3</strong></div>
+    </div>
+
+    <!-- Mensaje Central de Turno y Daño -->
+    <div id="combat-log">TURN 1 - PLAYER PHASE</div>
+
+    <!-- Lienzo Isométrico del Juego -->
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <section id="reward-screen" class="reward-screen" role="dialog" aria-modal="true" aria-labelledby="reward-title" hidden>
+      <div class="reward-panel">
+        <p class="reward-eyebrow">SECTOR 04 // VICTORIA</p>
+        <h1 id="reward-title">¡Combate ganado!</h1>
+        <p class="reward-copy">Elige un implante cibernético para mejorar tu personaje.</p>
+        <div class="implant-options">
+          <button class="implant-card" type="button" data-implant="reinforced-armor">
+            <span class="implant-icon" aria-hidden="true">⬡</span>
+            <span class="implant-name">Blindaje reactivo</span>
+            <span class="implant-description">+25 de vida máxima y recupera 25 HP.</span>
+            <span class="implant-action">INSTALAR IMPLANTE</span>
+          </button>
+          <button class="implant-card" type="button" data-implant="plasma-amplifier">
+            <span class="implant-icon" aria-hidden="true">ϟ</span>
+            <span class="implant-name">Amplificador de plasma</span>
+            <span class="implant-description">Tus disparos de plasma infligen +8 de daño.</span>
+            <span class="implant-action">INSTALAR IMPLANTE</span>
+          </button>
+          <button class="implant-card" type="button" data-implant="action-core">
+            <span class="implant-icon" aria-hidden="true">◈</span>
+            <span class="implant-name">Núcleo de acción</span>
+            <span class="implant-description">+1 punto de acción máximo por turno.</span>
+            <span class="implant-action">INSTALAR IMPLANTE</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- HUD Inferior: Puntos de Acción y Habilidades -->
+    <div id="hud-bottom">
+      <div class="ap-box panel">
+        <div>AP: <strong id="ap-text" class="neon">4 / 4</strong></div>
+        <button id="end-turn-btn">END TURN</button>
+      </div>
+
+      <div id="skills-bar">
+        <button class="skill-btn active" id="skill-move">
+          <span class="key">1</span>
+          <span class="icon">👣</span>
+          <span class="name">MOVE (1 AP)</span>
+        </button>
+        <button class="skill-btn" id="skill-plasma">
+          <span class="key">2</span>
+          <span class="icon">🔫</span>
+          <span class="name">PLASMA BURST (2 AP)</span>
+        </button>
+        <button class="skill-btn" id="skill-slash">
+          <span class="key">3</span>
+          <span class="icon">🗡️</span>
+          <span class="name">CYBER-SLASH (2 AP)</span>
+        </button>
+        <button class="skill-btn" id="skill-repair">
+          <span class="key">4</span>
+          <span class="icon">🔧</span>
+          <span class="name">REPAIR (1 AP)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
