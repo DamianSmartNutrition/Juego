@@ -24,19 +24,20 @@
     <!-- HUD Superior Derecho: Objetivo -->
     <div id="hud-top-right" class="panel">
       <div class="obj-title">OBJECTIVE:</div>
-      <div>- PURGE SECTOR 04</div>
+      <div>- PURGE <strong id="sector-text" class="neon">SECTOR 04</strong></div>
       <div>- ROBOTS REMAINING: <strong id="enemies-count" class="neon">3</strong></div>
     </div>
 
     <!-- Mensaje Central de Turno y Daño -->
     <div id="combat-log">TURN 1 - PLAYER PHASE</div>
+    <div id="sector-banner" class="sector-banner" aria-live="polite"></div>
 
     <!-- Lienzo Isométrico del Juego -->
     <canvas id="gameCanvas" width="1280" height="720"></canvas>
 
     <section id="reward-screen" class="reward-screen" role="dialog" aria-modal="true" aria-labelledby="reward-title" hidden>
       <div class="reward-panel">
-        <p class="reward-eyebrow">SECTOR 04 // VICTORIA</p>
+        <p class="reward-eyebrow"><span id="reward-sector-text">SECTOR 04</span> // VICTORIA</p>
         <h1 id="reward-title">¡Combate ganado!</h1>
         <p class="reward-copy">Elige un implante cibernético para mejorar tu personaje.</p>
         <div class="implant-options">
@@ -90,6 +91,14 @@
           <span class="icon">🔧</span>
           <span class="name">REPAIR (1 AP)</span>
         </button>
+      </div>
+
+      <div id="music-control" class="panel">
+        <label for="music-volume">
+          <span><span aria-hidden="true">♫</span> MUSIC</span>
+          <output id="music-volume-value" for="music-volume">40%</output>
+        </label>
+        <input id="music-volume" type="range" min="0" max="100" value="40" step="1" aria-label="Volumen de música" />
       </div>
     </div>
   </div>

@@ -4,17 +4,37 @@ export function setLog(text) {
   document.getElementById('combat-log').textContent = text;
 }
 
+export function showSectorBanner(sector) {
+  const banner = document.getElementById('sector-banner');
+  banner.textContent = `SECTOR ${sector}`;
+  banner.classList.remove('visible');
+  void banner.offsetWidth;
+  banner.classList.add('visible');
+  window.setTimeout(() => banner.classList.remove('visible'), 2600);
+}
+
 export function updateHUD() {
-  const { player, enemies } = state;
-  document.getElementById('hp-text').textContent = `${player.hp}/${player.maxHp}`;
-  document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
-  document.getElementById('energy-text').textContent = `${player.energy}/${player.maxEnergy}`;
-  document.getElementById('energy-bar').style.width = `${(player.energy / player.maxEnergy) * 100}%`;
-  document.getElementById('ap-text').textContent = `${player.ap} / ${player.maxAp}`;
+  const { enemies } = state;
+  const active = state.activeUnit === 'player2' && state.player2
+    ? state.player2
+    : state.player;
+  console.log('HUD:', state.activeUnit, active.ap, '/', active.maxAp); // <-- Aquí (línea 22)
+
+  document.getElementById('hp-text').textContent = `${active.hp}/${active.maxHp}`;
+
+
+  document.getElementById('hp-text').textContent = `${active.hp}/${active.maxHp}`;
+  document.getElementById('hp-bar').style.width = `${(active.hp / active.maxHp) * 100}%`;
+  document.getElementById('energy-text').textContent = `${active.energy}/${active.maxEnergy}`;
+  document.getElementById('energy-bar').style.width = `${(active.energy / active.maxEnergy) * 100}%`;
+  document.getElementById('ap-text').textContent = `${active.ap} / ${active.maxAp}`;
   document.getElementById('enemies-count').textContent = enemies.length;
+  document.getElementById('sector-text').textContent = `SECTOR ${String(state.sector).padStart(2, '0')}`;
+  document.getElementById('reward-sector-text').textContent = `SECTOR ${String(state.sector).padStart(2, '0')}`;
 }
 
 export function showRewardScreen() {
+  document.getElementById('reward-sector-text').textContent = `SECTOR ${String(state.sector).padStart(2, '0')}`;
   document.getElementById('reward-screen').hidden = false;
   document.querySelector('[data-implant="reinforced-armor"]').focus();
 }

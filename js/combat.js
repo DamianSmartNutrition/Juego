@@ -1,9 +1,24 @@
-import { ACID_DAMAGE, state } from './state.js';
-import { screenToGrid, spawnLaser } from './grid.js';
-import { hideRewardScreen, setLog, showRewardScreen, updateHUD } from './ui.js';
+import { ACID_DAMAGE, createEnemyWave, selectSectorMap, state } from './state.js';
+import { screenToGrid, spawnExplosion, spawnLaser, startPlayerMovement } from './grid.js';
+import { hideRewardScreen, setLog, showRewardScreen, showSectorBanner, updateHUD } from './ui.js';
+import { playPlasmaBurst, playWeaponSound } from './audio.js';
 
 function getDistance(a, b) {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+}
+
+function getActivePlayer() {
+  if (state.activeUnit === 'player2' && state.player2 && state.player2.hp > 0) {
+    return state.player2;
+  }
+  return state.player;
+}
+
+function getLivingAllies() {
+  const allies = [];
+  if (state.player && state.player.hp > 0) allies.push(state.player);
+  if (state.player2 && state.player2.hp > 0) allies.push(state.player2);
+  return allies;
 }
 
 function isRuinsTile(x, y) {
@@ -18,6 +33,10 @@ function isOccupiedByEnemy(x, y, ignoredEnemy = null) {
   return state.enemies.some(enemy => enemy !== ignoredEnemy && enemy.x === x && enemy.y === y);
 }
 
+function isOccupiedByAlly(x, y) {
+  return getLivingAllies().some(ally => ally.x === x && ally.y === y);
+}
+
 function applyAcidDamage(unit, unitName) {
   if (!isAcidTile(unit.x, unit.y)) return;
 
@@ -25,18 +44,43 @@ function applyAcidDamage(unit, unitName) {
   setLog(`${unitName.toUpperCase()} STEPPED INTO ACID -${ACID_DAMAGE} HP`);
 }
 
+function launchSpiderWeb(enemy, target) {
+  const sector = state.sector;
+  const targetPosition = { x: target.x, y: target.y };
+  const projectile = {
+    from: { x: enemy.x, y: enemy.y },
+    to: targetPosition,
+    startedAt: Date.now(),
+    duration: 460
+  };
+  state.webProjectiles.push(projectile);
+  playWeaponSound('web');
+
+  setTimeout(() => {
+    state.webProjectiles = state.webProjectiles.filter(active => active !== projectile);
+    if (state.sector !== sector || target.x !== targetPosition.x || target.y !== targetPosition.y) return;
+
+    const expiresAt = Date.now() + 20000;
+    target.webbedUntil = expiresAt;
+    target.slimeUntil = expiresAt;
+    setLog(`SPIDER WEB HIT ${target.name === 'Star' ? 'STAR' : 'PLAYER'}! PLASMA RANGE REDUCED // 20 SEC`);
+  }, projectile.duration);
+}
+
 export function selectSkill(skill) {
   if (!state.isPlayerTurn || state.gameWon) return;
 
+  const active = getActivePlayer();
+
   if (skill === 'repair') {
-    if (state.player.ap < 1 || state.player.energy < 10) {
+    if (active.ap < 1 || active.energy < 10) {
       setLog('INSUFFICIENT AP OR ENERGY!');
       return;
     }
-    state.player.ap -= 1;
-    state.player.energy -= 10;
-    state.player.hp = Math.min(state.player.maxHp, state.player.hp + 20);
-    setLog('NANO-REPAIR ACTIVATED: +20 HP');
+    active.ap -= 1;
+    active.energy -= 10;
+    active.hp = Math.min(active.maxHp, active.hp + 20);
+    setLog(`NANO-REPAIR ACTIVATED (${active.name || 'PLAYER'}): +20 HP`);
     updateHUD();
     return;
   }
@@ -51,55 +95,60 @@ export function handleCanvasMouseMove(x, y) {
 export function handleCanvasClick() {
   if (!state.isPlayerTurn || state.gameWon || !state.hoverTile) return;
 
-  const { player } = state;
+  const active = getActivePlayer();
+  const unitName = active.name === 'Star' ? 'Star' : 'Player';
   const targetEnemy = state.enemies.find(enemy =>
     enemy.x === state.hoverTile.x && enemy.y === state.hoverTile.y
   );
-  const dist = getDistance(player, state.hoverTile);
+  const dist = getDistance(active, state.hoverTile);
 
   if (state.selectedSkill === 'move') {
-    if (targetEnemy || (state.hoverTile.x === player.x && state.hoverTile.y === player.y)) return;
+    if (targetEnemy || isOccupiedByAlly(state.hoverTile.x, state.hoverTile.y)) return;
     if (isRuinsTile(state.hoverTile.x, state.hoverTile.y)) {
       setLog('RUINS BLOCK THIS TILE!');
       return;
     }
-    if (dist <= 2 && player.ap >= 1) {
-      player.x = state.hoverTile.x;
-      player.y = state.hoverTile.y;
-      player.ap -= 1;
+    if (dist <= 2 && active.ap >= 1) {
+      startPlayerMovement(active.x, active.y, state.hoverTile.x, state.hoverTile.y, state.activeUnit);
+      active.x = state.hoverTile.x;
+      active.y = state.hoverTile.y;
+      active.ap -= 1;
 
-      if (isAcidTile(player.x, player.y)) {
-        applyAcidDamage(player, 'Player');
+      if (isAcidTile(active.x, active.y)) {
+        applyAcidDamage(active, unitName);
       } else {
-        setLog(`MOVED TO SECTOR [${player.x},${player.y}]`);
+        setLog(`${unitName.toUpperCase()} MOVED TO SECTOR [${active.x},${active.y}]`);
       }
 
-      if (player.hp <= 0) {
-        setLog('SYSTEM FAILURE - CYBORG TERMINATED');
+      if (active.hp <= 0) {
+        setLog(`${unitName.toUpperCase()} DOWN!`);
       }
       updateHUD();
     } else {
       setLog('OUT OF RANGE OR NO AP!');
     }
   } else if (state.selectedSkill === 'plasma') {
-    if (targetEnemy && dist <= 4 && player.ap >= 2) {
-      player.ap -= 2;
+    const range = Date.now() < active.webbedUntil ? 3 : 4;
+    if (targetEnemy && dist <= range && active.ap >= 2) {
+      active.ap -= 2;
       const dmg = Math.floor(Math.random() * 12) + 20 + state.plasmaDamageBonus;
       targetEnemy.hp -= dmg;
-      spawnLaser(player, targetEnemy, '#39ff14');
-      setLog(`PLASMA BURST! CRITICAL HIT: -${dmg} DMG`);
+      playPlasmaBurst();
+      spawnLaser(active, targetEnemy, active.name === 'Star' ? '#ffb347' : '#39ff14');
+      setLog(`${unitName.toUpperCase()} PLASMA BURST! CRITICAL HIT: -${dmg} DMG`);
       cleanDeadEnemies();
       updateHUD();
     } else {
-      setLog('SELECT A ROBOT IN RANGE (4 TILES)!');
+      setLog(`SELECT A ROBOT IN RANGE (${range} TILES)!`);
     }
   } else if (state.selectedSkill === 'slash') {
-    if (targetEnemy && dist === 1 && player.ap >= 2) {
-      player.ap -= 2;
+    if (targetEnemy && dist === 1 && active.ap >= 2) {
+      active.ap -= 2;
       const dmg = 35;
       targetEnemy.hp -= dmg;
-      spawnLaser(player, targetEnemy, '#00e5ff');
-      setLog(`CYBER-SLASH! SEVERED CIRCUITS: -${dmg} DMG`);
+      playWeaponSound('slash');
+      spawnLaser(active, targetEnemy, '#00e5ff');
+      setLog(`${unitName.toUpperCase()} CYBER-SLASH! SEVERED CIRCUITS: -${dmg} DMG`);
       cleanDeadEnemies();
       updateHUD();
     } else {
@@ -109,10 +158,16 @@ export function handleCanvasClick() {
 }
 
 export function cleanDeadEnemies() {
+  const defeated = state.enemies.filter(enemy => enemy.hp <= 0);
+  defeated.forEach(enemy => {
+    spawnExplosion(enemy.x, enemy.y);
+    playWeaponSound('explosion');
+  });
   state.enemies = state.enemies.filter(enemy => enemy.hp > 0);
   if (state.enemies.length === 0 && !state.gameWon) {
     state.gameWon = true;
-    setLog('SECTOR 04 PURGED! VICTORY!');
+    state.rewardClaimed = false;
+    setLog(`SECTOR ${String(state.sector).padStart(2, '0')} PURGED! VICTORY!`);
     showRewardScreen();
   }
 }
@@ -130,6 +185,10 @@ export function chooseImplant(implant) {
     case 'reinforced-armor':
       state.player.maxHp += 25;
       state.player.hp = Math.min(state.player.maxHp, state.player.hp + 25);
+      if (state.player2) {
+        state.player2.maxHp += 25;
+        state.player2.hp = Math.min(state.player2.maxHp, state.player2.hp + 25);
+      }
       break;
     case 'plasma-amplifier':
       state.plasmaDamageBonus += 8;
@@ -137,50 +196,92 @@ export function chooseImplant(implant) {
     case 'action-core':
       state.player.maxAp += 1;
       state.player.ap += 1;
+      if (state.player2) {
+        state.player2.maxAp += 1;
+        state.player2.ap += 1;
+      }
       break;
     default:
       return;
   }
 
   state.rewardClaimed = true;
+  state.sector += 1;
+  selectSectorMap();
+  state.enemies = createEnemyWave(state.sector, state.player, state);
+  state.player.ap = state.player.maxAp;
+  if (state.player2) state.player2.ap = state.player2.maxAp;
+  state.activeUnit = 'player';
+  state.isPlayerTurn = true;
+  state.gameWon = false;
   hideRewardScreen();
-  setLog(`IMPLANTE INSTALADO: ${implantNames[implant]}`);
+  showSectorBanner(state.sector);
+  setLog(`${implantNames[implant]} INSTALADO // SECTOR ${String(state.sector).padStart(2, '0')} - NUEVA OLEADA DETECTADA`);
   updateHUD();
 }
 
 export function endPlayerTurn() {
+  console.log('endPlayerTurn ejecutado:', {
+    isPlayerTurn: state.isPlayerTurn,
+    activeUnit: state.activeUnit,
+    starHp: state.player2?.hp
+  });
+
   if (!state.isPlayerTurn || state.gameWon) return;
+
+  // Si termina Vanguard y Star sigue viva, le toca a Star.
+  if (state.activeUnit !== 'player2' && state.player2 && state.player2.hp > 0) {
+    state.activeUnit = 'player2';
+    state.selectedSkill = 'move';
+    setLog(`TURN ${state.turn} - STAR PHASE`);
+    updateHUD();
+    return;
+  }
+
+  // Si termina Star (o no está viva), inicia la fase enemiga.
   state.isPlayerTurn = false;
+  const enemyPhaseSector = state.sector;
   setLog('ENEMY PHASE - ROBOTS CALCULATING...');
 
   setTimeout(() => {
+    if (state.sector !== enemyPhaseSector) return;
     const enemyCount = state.enemies.length;
     state.enemies.forEach((enemy, index) => {
       setTimeout(() => {
-        if (state.player.hp <= 0 || state.gameWon) return;
+        const allies = getLivingAllies();
+        if (allies.length === 0 || state.gameWon || state.sector !== enemyPhaseSector) return;
 
-        const dist = getDistance(enemy, state.player);
-        if (dist > 2) {
+        // Elegir al aliado vivo más cercano (Vanguard o Star).
+        const target = allies.reduce((closest, ally) =>
+          getDistance(enemy, ally) < getDistance(enemy, closest) ? ally : closest
+        , allies[0]);
+
+        const dist = getDistance(enemy, target);
+        if (enemy.name === 'Spider-Bot' && dist <= 4) {
+          launchSpiderWeb(enemy, target);
+        } else if (dist > 2) {
           let nextX = enemy.x;
           let nextY = enemy.y;
 
-          if (enemy.x > state.player.x) nextX--;
-          else if (enemy.x < state.player.x) nextX++;
-          else if (enemy.y > state.player.y) nextY--;
-          else if (enemy.y < state.player.y) nextY++;
+          if (enemy.x > target.x) nextX--;
+          else if (enemy.x < target.x) nextX++;
+          else if (enemy.y > target.y) nextY--;
+          else if (enemy.y < target.y) nextY++;
 
           if (!isRuinsTile(nextX, nextY) &&
               !isOccupiedByEnemy(nextX, nextY, enemy) &&
-              !(nextX === state.player.x && nextY === state.player.y)) {
+              !isOccupiedByAlly(nextX, nextY)) {
             enemy.x = nextX;
             enemy.y = nextY;
             applyAcidDamage(enemy, enemy.name);
           }
         } else {
-          const dmg = 10;
-          state.player.hp = Math.max(0, state.player.hp - dmg);
-          spawnLaser(enemy, state.player, '#ff2a2a');
-          setLog(`${enemy.name.toUpperCase()} FIRED! -${dmg} HP`);
+          const dmg = enemy.damage;
+          target.hp = Math.max(0, target.hp - dmg);
+          const isDrone = enemy.name === 'Drone-X';
+          spawnLaser(enemy, target, isDrone ? '#008cff' : '#ff2a2a');
+          playWeaponSound(isDrone ? 'drone' : 'guard');
+          setLog(`${enemy.name.toUpperCase()} FIRED AT ${target.name === 'Star' ? 'STAR' : 'PLAYER'}! -${dmg} HP`);
           updateHUD();
         }
 
@@ -190,17 +291,23 @@ export function endPlayerTurn() {
     });
 
     setTimeout(() => {
-      if (state.gameWon) return;
+      if (state.gameWon || state.sector !== enemyPhaseSector) return;
       state.turn++;
       state.player.ap = state.player.maxAp;
       state.player.energy = Math.min(state.player.maxEnergy, state.player.energy + 10);
+      if (state.player2 && state.player2.hp > 0) {
+        state.player2.ap = state.player2.maxAp;
+        state.player2.energy = Math.min(state.player2.maxEnergy, state.player2.energy + 10);
+      }
+      state.activeUnit = state.player.hp > 0 ? 'player' : 'player2';
+      state.selectedSkill = 'move';
       state.isPlayerTurn = true;
       updateHUD();
 
-      if (state.player.hp <= 0) {
-        setLog('SYSTEM FAILURE - CYBORG TERMINATED');
+      if (getLivingAllies().length === 0) {
+        setLog('SYSTEM FAILURE - SQUAD TERMINATED');
       } else {
-        setLog(`TURN ${state.turn} - PLAYER PHASE`);
+        setLog(`TURN ${state.turn} - ${state.activeUnit === 'player2' ? 'STAR' : 'PLAYER'} PHASE`);
       }
     }, enemyCount * 450 + 500);
   }, 500);

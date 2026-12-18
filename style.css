@@ -109,6 +109,30 @@ canvas {
   pointer-events: none;
 }
 
+.sector-banner {
+  position: absolute;
+  z-index: 4;
+  top: 42%;
+  left: 50%;
+  color: #39ff14;
+  font-size: 38px;
+  font-weight: bold;
+  text-shadow: 0 0 8px #39ff14, 0 0 24px rgba(57, 255, 20, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+}
+
+.sector-banner.visible {
+  animation: sector-banner-arrive 2.6s ease-out both;
+}
+
+@keyframes sector-banner-arrive {
+  0% { opacity: 0; transform: translate(-50%, 12px); }
+  14%, 72% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, -8px); }
+}
+
 #hud-bottom {
   position: absolute;
   bottom: 20px;
@@ -144,6 +168,35 @@ canvas {
   display: flex;
   gap: 12px;
   margin: 0 auto;
+}
+
+#music-control {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 180px;
+}
+
+#music-control label {
+  display: flex;
+  justify-content: space-between;
+  color: #b8e6c1;
+  font-size: 11px;
+}
+
+#music-control output {
+  color: #00e5ff;
+}
+
+#music-volume {
+  width: 100%;
+  accent-color: #00e5ff;
+  cursor: pointer;
+}
+
+#music-volume:focus-visible {
+  outline: 1px solid #00e5ff;
+  outline-offset: 3px;
 }
 
 .reward-screen {
