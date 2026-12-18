@@ -7,7 +7,7 @@ const ASSET_PATHS = {
   player: './assets/player.png',
   star: './assets/player2.png',
   floor1: './assets/floor1.png',
-  rock_1:  './assets/rock_1.png',  
+  rock_1: './assets/rock_1.png',
   spider_bot: './assets/spider_bot.png',
   robot_guard: './assets/robot_guard.png',
   drone_x: './assets/drone_x.png',

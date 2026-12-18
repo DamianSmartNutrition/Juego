@@ -36,7 +36,7 @@ const UNIT_IMAGE_KEYS = {
   'Spider-Bot': 'spider_bot',
   'Mech-Guard': 'robot_guard',
   'Drone-X': 'drone_x',
-   'Star': 'star',
+  Star: 'star',
   'OVERLORD S5': 'boss_05',
   'ARACHNO-QUEEN': 'boss_10',
   'CRYOCORE': 'boss_15',
@@ -47,7 +47,6 @@ const UNIT_IMAGE_KEYS = {
   'VENOM-HYDRA': 'boss_40',
   'SOLAR-WARDEN': 'boss_45',
   'OMEGA-DREAD': 'boss_50'
-
 };
 
 function drawMountainLayer(ctx, width, height, baseY, peakHeight, color, seed) {
@@ -386,7 +385,6 @@ function drawUnit(ctx, unit, isPlayer) {
     : isPlayer && unit.name !== 'Star';
 
   ctx.save();
-  
   ctx.globalAlpha = entranceProgress < 0.15 ? 0.35 + entranceProgress * 4 : 1;
 
   // Anillo de equipo bajo los aliados.
@@ -413,19 +411,32 @@ function drawUnit(ctx, unit, isPlayer) {
     ctx.restore();
   }
 
-if (image && image.complete && image.naturalWidth > 0) {
-  const spriteHeight = isPlayer ? playerSpriteHeight : (unit.isBoss ? 65 : 48);
-  const spriteWidth = image.width * (spriteHeight / image.height);
-  ctx.save();
-  ctx.imageSmoothingEnabled = false;
-  if (!isPlayer && unit.isBoss) {
-    ctx.shadowColor = 'rgba(255, 50, 50, 0.9)';
-    ctx.shadowBlur = 16;
-  }
+  if (image && image.complete && image.naturalWidth > 0) {
+    const spriteHeight = isPlayer ? playerSpriteHeight : (unit.isBoss ? 65 : 48);
+    const spriteWidth = image.width * (spriteHeight / image.height);
+
+    // Animación de respiración, balanceo y giro (facing: 1 = derecha, -1 = izquierda).
+    const t = performance.now() * 0.004 + (unit.id || 0) * 1.7 + (unit.name === 'Star' ? 2.1 : 0);
+    const breath = Math.sin(t) * 0.035;
+    const swayX = Math.cos(t * 0.5) * 1.5;
+    const scaleX = 1 - breath * 0.4;
+    const scaleY = 1 + breath;
+    const facing = unit.facing || 1;
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (!isPlayer && unit.isBoss) {
+      ctx.shadowColor = 'rgba(255, 50, 50, 0.9)';
+      ctx.shadowBlur = 16;
+    }
+
+    ctx.translate(cx + swayX, cy);
+    ctx.scale(facing * scaleX, scaleY);
+
     ctx.drawImage(
       image,
-      cx - spriteWidth / 2,
-      cy - spriteHeight,
+      -spriteWidth / 2,
+      -spriteHeight,
       spriteWidth,
       spriteHeight
     );
@@ -464,7 +475,7 @@ if (image && image.complete && image.naturalWidth > 0) {
   }
 
   const hpPct = unit.hp / unit.maxHp;
- const hpBarY = isPlayer ? cy - playerSpriteHeight + 2 : (unit.isBoss ? cy - 68 : cy - 46);
+  const hpBarY = isPlayer ? cy - playerSpriteHeight + 2 : (unit.isBoss ? cy - 68 : cy - 46);
   ctx.fillStyle = '#111';
   ctx.fillRect(cx - 16, hpBarY, 32, 4);
   ctx.fillStyle = isPlayer ? '#39ff14' : '#ff3b3b';

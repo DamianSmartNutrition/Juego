@@ -7,6 +7,12 @@ function getDistance(a, b) {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
+function faceTarget(attacker, target) {
+  const attackerScreenX = attacker.x - attacker.y;
+  const targetScreenX = target.x - target.y;
+  attacker.facing = targetScreenX < attackerScreenX ? -1 : 1;
+}
+
 function getActivePlayer() {
   if (state.activeUnit === 'player2' && state.player2 && state.player2.hp > 0) {
     return state.player2;
@@ -45,6 +51,7 @@ function applyAcidDamage(unit, unitName) {
 }
 
 function launchSpiderWeb(enemy, target) {
+  faceTarget(enemy, target);
   const sector = state.sector;
   const targetPosition = { x: target.x, y: target.y };
   const projectile = {
@@ -109,6 +116,7 @@ export function handleCanvasClick() {
       return;
     }
     if (dist <= 2 && active.ap >= 1) {
+      faceTarget(active, state.hoverTile);
       startPlayerMovement(active.x, active.y, state.hoverTile.x, state.hoverTile.y, state.activeUnit);
       active.x = state.hoverTile.x;
       active.y = state.hoverTile.y;
@@ -130,6 +138,7 @@ export function handleCanvasClick() {
   } else if (state.selectedSkill === 'plasma') {
     const range = Date.now() < active.webbedUntil ? 3 : 4;
     if (targetEnemy && dist <= range && active.ap >= 2) {
+      faceTarget(active, targetEnemy);
       active.ap -= 2;
       const dmg = Math.floor(Math.random() * 12) + 20 + state.plasmaDamageBonus;
       targetEnemy.hp -= dmg;
@@ -143,6 +152,7 @@ export function handleCanvasClick() {
     }
   } else if (state.selectedSkill === 'slash') {
     if (targetEnemy && dist === 1 && active.ap >= 2) {
+      faceTarget(active, targetEnemy);
       active.ap -= 2;
       const dmg = 35;
       targetEnemy.hp -= dmg;
@@ -222,16 +232,10 @@ export function chooseImplant(implant) {
 }
 
 export function endPlayerTurn() {
-  console.log('endPlayerTurn ejecutado:', {
-    isPlayerTurn: state.isPlayerTurn,
-    activeUnit: state.activeUnit,
-    starHp: state.player2?.hp
-  });
-
   if (!state.isPlayerTurn || state.gameWon) return;
 
   // Si termina Vanguard y Star sigue viva, le toca a Star.
-  if (state.activeUnit !== 'player2' && state.player2 && state.player2.hp > 0) {
+  if (state.activeUnit === 'player' && state.player2 && state.player2.hp > 0) {
     state.activeUnit = 'player2';
     state.selectedSkill = 'move';
     setLog(`TURN ${state.turn} - STAR PHASE`);
@@ -272,11 +276,13 @@ export function endPlayerTurn() {
           if (!isRuinsTile(nextX, nextY) &&
               !isOccupiedByEnemy(nextX, nextY, enemy) &&
               !isOccupiedByAlly(nextX, nextY)) {
+            faceTarget(enemy, { x: nextX, y: nextY });
             enemy.x = nextX;
             enemy.y = nextY;
             applyAcidDamage(enemy, enemy.name);
           }
         } else {
+          faceTarget(enemy, target);
           const dmg = enemy.damage;
           target.hp = Math.max(0, target.hp - dmg);
           const isDrone = enemy.name === 'Drone-X';
