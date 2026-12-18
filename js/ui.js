@@ -18,10 +18,7 @@ export function updateHUD() {
   const active = state.activeUnit === 'player2' && state.player2
     ? state.player2
     : state.player;
-  console.log('HUD:', state.activeUnit, active.ap, '/', active.maxAp); // <-- Aquí (línea 22)
-
-  document.getElementById('hp-text').textContent = `${active.hp}/${active.maxHp}`;
-
+ 
 
   document.getElementById('hp-text').textContent = `${active.hp}/${active.maxHp}`;
   document.getElementById('hp-bar').style.width = `${(active.hp / active.maxHp) * 100}%`;

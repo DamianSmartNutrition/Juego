@@ -36,7 +36,18 @@ const UNIT_IMAGE_KEYS = {
   'Spider-Bot': 'spider_bot',
   'Mech-Guard': 'robot_guard',
   'Drone-X': 'drone_x',
-  Star: 'star'
+   'Star': 'star',
+  'OVERLORD S5': 'boss_05',
+  'ARACHNO-QUEEN': 'boss_10',
+  'CRYOCORE': 'boss_15',
+  'VULCAN-PRIME': 'boss_20',
+  'SPECTRE-ZERO': 'boss_25',
+  'IRON-BASTION': 'boss_30',
+  'TESLA-SENTINEL': 'boss_35',
+  'VENOM-HYDRA': 'boss_40',
+  'SOLAR-WARDEN': 'boss_45',
+  'OMEGA-DREAD': 'boss_50'
+
 };
 
 function drawMountainLayer(ctx, width, height, baseY, peakHeight, color, seed) {
@@ -375,6 +386,7 @@ function drawUnit(ctx, unit, isPlayer) {
     : isPlayer && unit.name !== 'Star';
 
   ctx.save();
+  
   ctx.globalAlpha = entranceProgress < 0.15 ? 0.35 + entranceProgress * 4 : 1;
 
   // Anillo de equipo bajo los aliados.
@@ -401,11 +413,15 @@ function drawUnit(ctx, unit, isPlayer) {
     ctx.restore();
   }
 
-  if (image && image.complete && image.naturalWidth > 0) {
-    const spriteHeight = isPlayer ? playerSpriteHeight : 48;
-    const spriteWidth = image.width * (spriteHeight / image.height);
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
+if (image && image.complete && image.naturalWidth > 0) {
+  const spriteHeight = isPlayer ? playerSpriteHeight : (unit.isBoss ? 65 : 48);
+  const spriteWidth = image.width * (spriteHeight / image.height);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (!isPlayer && unit.isBoss) {
+    ctx.shadowColor = 'rgba(255, 50, 50, 0.9)';
+    ctx.shadowBlur = 16;
+  }
     ctx.drawImage(
       image,
       cx - spriteWidth / 2,
@@ -448,7 +464,7 @@ function drawUnit(ctx, unit, isPlayer) {
   }
 
   const hpPct = unit.hp / unit.maxHp;
-  const hpBarY = isPlayer ? cy - playerSpriteHeight + 2 : cy - 46;
+ const hpBarY = isPlayer ? cy - playerSpriteHeight + 2 : (unit.isBoss ? cy - 68 : cy - 46);
   ctx.fillStyle = '#111';
   ctx.fillRect(cx - 16, hpBarY, 32, 4);
   ctx.fillStyle = isPlayer ? '#39ff14' : '#ff3b3b';

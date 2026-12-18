@@ -216,7 +216,8 @@ export function chooseImplant(implant) {
   state.gameWon = false;
   hideRewardScreen();
   showSectorBanner(state.sector);
-  setLog(`${implantNames[implant]} INSTALADO // SECTOR ${String(state.sector).padStart(2, '0')} - NUEVA OLEADA DETECTADA`);
+  const bossWarning = state.sector % 5 === 0 ? ' ¡ALERTA: JEFE DETECTADO!' : '';
+  setLog(`${implantNames[implant]} INSTALADO // SECTOR ${String(state.sector).padStart(2, '0')}${bossWarning}`);
   updateHUD();
 }
 
